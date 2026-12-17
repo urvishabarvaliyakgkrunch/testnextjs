@@ -20,10 +20,7 @@ export default function Page() {
 }
 
 async function Settings() {
-  await requireAdmin();
-  const s = await getSettings();
-  const mail = await getMailConfig();
-  const stripe = await getStripeConfig();
+  const [, s, mail, stripe] = await Promise.all([requireAdmin(), getSettings(), getMailConfig(), getStripeConfig()]);
   const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://your-domain.com").replace(/\/$/, "");
 
   // Never send the (encrypted) SMTP password to the browser

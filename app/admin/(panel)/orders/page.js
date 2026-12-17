@@ -14,11 +14,10 @@ export default function Page({ searchParams }) {
 }
 
 async function Orders({ searchParams }) {
-  await requireAdmin();
   const sp = await searchParams;
   const status = STATUSES.includes(sp.status) ? sp.status : "all";
   const page = Math.max(1, parseInt(sp.page, 10) || 1);
-  const { rows, total } = await listOrders({ status, page, pageSize: PAGE_SIZE });
+  const [, { rows, total }] = await Promise.all([requireAdmin(), listOrders({ status, page, pageSize: PAGE_SIZE })]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (s, p) => `/admin/orders?${new URLSearchParams({ ...(s !== "all" ? { status: s } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
 

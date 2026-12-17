@@ -19,10 +19,14 @@ export default function Page() {
 }
 
 async function Dashboard() {
-  const me = await requireAdmin();
+  // auth check and data queries run at the same time instead of one after the other
+  const [me, s, os] = await Promise.all([
+    requireAdmin(),
+    getStats(),
+    orderStats().catch(() => ({ paid_orders: 0, revenue: 0, to_ship: 0 })),
+  ]);
   const raw = me.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim();
   const name = raw ? raw.split(" ")[0].replace(/^./, (c) => c.toUpperCase()) : "there";
-  const [s, os] = await Promise.all([getStats(), orderStats().catch(() => ({ paid_orders: 0, revenue: 0, to_ship: 0 }))]);
   const max = Math.max(1, ...s.days.map((d) => d.n));
   const stats = [
     { label: "Total submissions", value: s.total, icon: "inbox" },

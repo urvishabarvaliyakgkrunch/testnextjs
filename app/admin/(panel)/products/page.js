@@ -11,8 +11,7 @@ export default function Page() {
 }
 
 async function Products() {
-  await requireAdmin();
-  const items = await listProducts();
+  const [, items] = await Promise.all([requireAdmin(), listProducts()]);
   return (
     <>
       <div className="head">

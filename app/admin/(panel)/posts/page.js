@@ -11,8 +11,7 @@ export default function Page() {
 }
 
 async function Posts() {
-  await requireAdmin();
-  const posts = await listPosts();
+  const [, posts] = await Promise.all([requireAdmin(), listPosts()]);
   return (
     <>
       <div className="head">

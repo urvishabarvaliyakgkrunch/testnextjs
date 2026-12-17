@@ -26,12 +26,11 @@ function href({ q, status, page }) {
 }
 
 async function List({ searchParams }) {
-  await requireAdmin();
   const sp = await searchParams;
   const q = String(sp.q || "").slice(0, 100);
   const status = ["new", "done"].includes(sp.status) ? sp.status : "all";
   const page = Math.max(1, parseInt(sp.page, 10) || 1);
-  const { rows, total } = await listSubmissions({ q, status, page, pageSize: PAGE_SIZE });
+  const [, { rows, total }] = await Promise.all([requireAdmin(), listSubmissions({ q, status, page, pageSize: PAGE_SIZE })]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (

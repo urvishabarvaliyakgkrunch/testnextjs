@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getSettings } from "@/lib/settings";
 import Icon from "./Icon";
 import Logo from "./Logo";
+import FooterSpotlight from "./FooterSpotlight";
 
 async function Footer() {
   let s = { site_name: "My Website", contact_email: "", footer_text: "", logo_url: "" };
@@ -17,6 +18,7 @@ async function Footer() {
     <footer className="ft">
       <div className="container">
         <div className="ft-panel">
+          <FooterSpotlight />
           <div className="ft-grid">
             <div className="ft-brand">
               <Link href="/" aria-label="Home" className="ft-logo"><Logo url={s.logo_url} /></Link>

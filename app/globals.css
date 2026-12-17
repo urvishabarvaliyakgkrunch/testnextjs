@@ -1087,3 +1087,32 @@ table.plain td { padding-left: 0; }
 .ft-top:hover span { transform: translateY(-4px); background: var(--accent); }
 @media (max-width: 1000px) { .ft-panel { padding: 48px 40px 0; } .ft-grid { grid-template-columns: 1fr 1fr; gap: 40px; } .ft-brand { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .ft-panel { padding: 36px 24px 0; border-radius: 28px; } .ft-grid { grid-template-columns: 1fr; gap: 32px; } .ft-bottom { flex-direction: column; align-items: flex-start; } }
+
+/* ==========================================================
+   Footer background animation
+   ========================================================== */
+@keyframes ft-shift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+.ft-panel { background: linear-gradient(120deg, #0b2b25 0%, #0f4a3e 45%, #0b2b25 100%); background-size: 220% 220%; animation: ft-shift 16s ease-in-out infinite; }
+.ft-panel::before { display: none; }
+.ft-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.ft-orb { position: absolute; border-radius: 50%; filter: blur(70px); animation: drift 16s ease-in-out infinite; }
+.ft-orb.o1 { width: 400px; height: 400px; right: -90px; top: -140px; background: #2dd4a8; opacity: 0.28; }
+.ft-orb.o2 { width: 320px; height: 320px; left: 12%; bottom: -150px; background: var(--accent); opacity: 0.2; animation-delay: -6s; }
+.ft-orb.o3 { width: 240px; height: 240px; left: 46%; top: 8%; background: #7be3c8; opacity: 0.12; animation-delay: -11s; }
+.ft-grid, .ft-bottom { z-index: 1; }
+
+/* Footer: calm and static, with a soft spotlight that only follows the cursor */
+.ft-panel { background: radial-gradient(520px 300px at 100% 0%, rgba(47, 168, 140, 0.22), transparent 70%), linear-gradient(135deg, #0a2822 0%, #0d3a31 100%); animation: none; }
+.ft-panel::before { display: none; }
+.ft-spot { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.ft-spot i { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s ease; }
+.ft-spot-glow { background: radial-gradient(340px circle at var(--mx, 70%) var(--my, 30%), rgba(123, 227, 200, 0.2), transparent 70%); }
+.ft-spot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1.1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(230px circle at var(--mx, 70%) var(--my, 30%), #000 0%, transparent 100%);
+  mask-image: radial-gradient(230px circle at var(--mx, 70%) var(--my, 30%), #000 0%, transparent 100%);
+}
+.ft-panel:hover .ft-spot i { opacity: 1; }
+.ft-grid, .ft-bottom { z-index: 1; }

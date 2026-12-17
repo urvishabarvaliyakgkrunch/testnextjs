@@ -1050,3 +1050,13 @@ table.plain td { padding-left: 0; }
 .hdr-actions .cart-badge { top: -5px; right: -5px; }
 .copy-row { display: flex; gap: 10px; }
 .copy-row input { flex: 1; font-family: var(--font-geist-mono), monospace; font-size: 13px; background: #f6f2ea; }
+
+/* in-page payment */
+.pay-form { display: grid; gap: 18px; }
+.co-card.muted-card { opacity: 0.85; }
+.done-card h3 span { background: var(--success); }
+.done-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.done-grid small { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+.done-grid p { margin: 4px 0 0; line-height: 1.6; }
+.done-card .link-btn { justify-self: start; color: var(--brand); text-decoration: underline; }
+@media (max-width: 640px) { .done-grid { grid-template-columns: 1fr; } }

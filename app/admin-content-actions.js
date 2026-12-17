@@ -179,6 +179,7 @@ export async function updateStripe(prevState, formData) {
   const me = await requireAdmin();
   const secret = String(formData.get("stripe_secret_key") || "").trim().slice(0, 300);
   const webhook = String(formData.get("stripe_webhook_secret") || "").trim().slice(0, 300);
+  const publishable = String(formData.get("stripe_publishable_key") || "").trim().slice(0, 300);
 
   if (secret && !/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/.test(secret)) {
     return { error: "That does not look like a Stripe secret key. It should start with sk_test_ or sk_live_." };
@@ -186,9 +187,12 @@ export async function updateStripe(prevState, formData) {
   if (webhook && !/^whsec_[A-Za-z0-9]+$/.test(webhook)) {
     return { error: "The webhook signing secret should start with whsec_." };
   }
-  if (!secret && !webhook) return { error: "Paste a key to save. Leave a box empty to keep what is already saved." };
+  if (publishable && !/^pk_(test|live)_[A-Za-z0-9]+$/.test(publishable)) {
+    return { error: "The publishable key should start with pk_test_ or pk_live_." };
+  }
+  if (!secret && !webhook && !publishable && formData.get("had_publishable") !== "1") return { error: "Paste a key to save. Leave a secret box empty to keep what is already saved." };
 
-  const values = {};
+  const values = { stripe_publishable_key: publishable };
   if (secret) values.stripe_secret_key = encryptSecret(secret);
   if (webhook) values.stripe_webhook_secret = encryptSecret(webhook);
   await saveSettings(values);
@@ -199,7 +203,7 @@ export async function updateStripe(prevState, formData) {
 
 export async function clearStripeKeys() {
   const me = await requireAdmin();
-  await saveSettings({ stripe_secret_key: "", stripe_webhook_secret: "" });
+  await saveSettings({ stripe_publishable_key: "", stripe_secret_key: "", stripe_webhook_secret: "" });
   await logActivity(me.email, "settings.stripe.removed", "");
   revalidatePath("/admin/settings");
 }

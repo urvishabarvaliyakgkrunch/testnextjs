@@ -1,22 +1,14 @@
 "use server";
 
-import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { getProductsByIds } from "@/lib/products";
-import { createOrder, attachSession, markOrderStatus } from "@/lib/orders";
-import { getStripe, stripeConfigured } from "@/lib/stripe";
+import { createOrder, attachPaymentIntent, getOrder, markOrderStatus } from "@/lib/orders";
+import { getStripe, getStripeConfig } from "@/lib/stripe";
 
 const str = (fd, k, max) => String(fd.get(k) || "").trim().slice(0, max);
 
-async function siteOrigin() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") || h.get("host");
-  const proto = h.get("x-forwarded-proto") || (host?.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
-
-export async function createCheckout(prevState, formData) {
+// Step 1 of checkout: validate details + cart, create the order and a Stripe PaymentIntent.
+// The card itself is typed into Stripe's secure fields in the browser, never sent to this server.
+export async function createPaymentIntent(prevState, formData) {
   const customer = {
     name: str(formData, "name", 120),
     email: str(formData, "email", 200),
@@ -35,7 +27,12 @@ export async function createCheckout(prevState, formData) {
   if (!/^[0-9+\-\s()]{8,20}$/.test(customer.phone)) return { error: "Please enter a valid phone number.", values };
   if (!customer.address1 || !customer.city || !customer.state) return { error: "Please complete your delivery address.", values };
   if (!/^[0-9]{6}$/.test(customer.pincode)) return { error: "Pincode must be 6 digits.", values };
-  if (!(await stripeConfigured())) return { error: "Online payment is not set up yet. Please try again later.", values };
+
+  const cfg = await getStripeConfig();
+  if (!cfg.secret || !cfg.publishable) return { error: "Online payment is not set up yet. Please try again later.", values };
+  if (cfg.mode && cfg.publishableMode && cfg.mode !== cfg.publishableMode) {
+    return { error: "Payment keys are misconfigured (test and live keys are mixed). Please contact the store.", values };
+  }
 
   // Cart comes from the browser, so prices and stock are always re-read from the database
   let raw = [];
@@ -60,38 +57,39 @@ export async function createCheckout(prevState, formData) {
   const total = Math.round(lines.reduce((s, l) => s + l.price * l.qty, 0) * 100) / 100;
   if (total < 1) return { error: "Order total is too low.", values };
 
-  const origin = await siteOrigin();
   const orderId = await createOrder({ customer, items: lines, total });
-
-  let url;
   try {
     const stripe = await getStripe();
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: customer.email,
-      client_reference_id: String(orderId),
+    const pi = await stripe.paymentIntents.create({
+      amount: Math.round(total * 100),
+      currency: "inr",
+      automatic_payment_methods: { enabled: true },
+      receipt_email: customer.email,
+      description: `Order #${1000 + orderId}`,
       metadata: { order_id: String(orderId) },
-      payment_intent_data: { metadata: { order_id: String(orderId) } },
-      line_items: lines.map((l) => ({
-        quantity: l.qty,
-        price_data: {
-          currency: "inr",
-          unit_amount: Math.round(l.price * 100),
-          product_data: {
-            name: l.name,
-            ...(l.image_url && /^https:\/\//.test(l.image_url) ? { images: [l.image_url] } : {}),
-          },
-        },
-      })),
-      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart`,
+      shipping: {
+        name: customer.name,
+        phone: customer.phone,
+        address: { line1: customer.address1, line2: customer.address2 || undefined, city: customer.city, state: customer.state, postal_code: customer.pincode, country: "IN" },
+      },
     });
-    await attachSession(orderId, session.id);
-    url = session.url;
+    await attachPaymentIntent(orderId, pi.id);
+    return { clientSecret: pi.client_secret, paymentIntentId: pi.id, orderId, total, values };
   } catch (e) {
     console.error("Stripe error:", e.message);
     await markOrderStatus(orderId, "failed");
     return { error: "We could not start the payment. Please try again in a moment.", values };
   }
-  redirect(url);
+}
+
+// "Edit details" after step 1: drop the unpaid order and its PaymentIntent
+export async function cancelPaymentAttempt(orderId, paymentIntentId) {
+  const id = Number(orderId);
+  if (!Number.isInteger(id) || typeof paymentIntentId !== "string") return;
+  const order = await getOrder(id);
+  if (!order || order.status !== "pending" || order.stripe_payment_intent !== paymentIntentId) return;
+  try {
+    await (await getStripe()).paymentIntents.cancel(paymentIntentId);
+  } catch {}
+  await markOrderStatus(id, "expired");
 }

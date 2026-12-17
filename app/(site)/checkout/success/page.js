@@ -9,26 +9,38 @@ import { money } from "@/components/cart/format";
 export const metadata = { title: "Order confirmation", robots: { index: false } };
 
 async function Result({ searchParams }) {
-  const { session_id: sessionId } = await searchParams;
-  if (!sessionId || typeof sessionId !== "string" || !(await stripeConfigured())) {
+  const sp = await searchParams;
+  const piId = typeof sp.payment_intent === "string" ? sp.payment_intent : "";
+  if (!/^pi_[A-Za-z0-9_]+$/.test(piId) || !(await stripeConfigured())) {
     return <div className="empty">We couldn&apos;t find your order. <Link href="/products">Continue shopping</Link></div>;
   }
 
-  let session;
+  let pi;
   try {
-    session = await (await getStripe()).checkout.sessions.retrieve(sessionId);
+    pi = await (await getStripe()).paymentIntents.retrieve(piId);
   } catch {
     return <div className="empty">We couldn&apos;t verify this payment. If you were charged, please contact us.</div>;
   }
-  const orderId = Number(session.metadata?.order_id);
+  const orderId = Number(pi.metadata?.order_id);
   let order = Number.isInteger(orderId) ? await getOrder(orderId) : null;
-  if (!order || order.stripe_session_id !== session.id) {
-    return <div className="empty">We couldn&apos;t find your order. Please contact us with your payment receipt.</div>;
+  if (!order || order.stripe_payment_intent !== pi.id || pi.amount !== Math.round(order.total * 100)) {
+    return <div className="empty">We couldn&apos;t match this payment to an order. Please contact us with your receipt.</div>;
   }
 
-  if (session.payment_status === "paid" && order.status !== "paid") {
-    await markOrderPaid(order.id, session.payment_intent);
+  if (pi.status === "succeeded" && order.status !== "paid") {
+    await markOrderPaid(order.id, pi.id);
     order = await getOrder(order.id);
+  }
+
+  if (pi.status === "processing") {
+    return (
+      <div className="empty big-empty">
+        <div className="empty-ico warn"><Icon name="orders" size={36} /></div>
+        <h3>Payment is processing</h3>
+        <p>Order {orderNumber(order.id)} is being confirmed by your bank. We&apos;ll email you once it goes through.</p>
+        <Link href="/products" className="btn lg">Continue shopping</Link>
+      </div>
+    );
   }
 
   if (order.status !== "paid") {
@@ -37,7 +49,7 @@ async function Result({ searchParams }) {
         <div className="empty-ico warn"><Icon name="orders" size={36} /></div>
         <h3>Payment not completed</h3>
         <p>Your order {orderNumber(order.id)} has not been paid. You have not been charged.</p>
-        <Link href="/cart" className="btn lg">Return to cart</Link>
+        <Link href="/checkout" className="btn lg">Try again</Link>
       </div>
     );
   }

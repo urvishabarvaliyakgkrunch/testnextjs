@@ -27,7 +27,7 @@ async function Settings() {
   const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://your-domain.com").replace(/\/$/, "");
 
   // Never send the (encrypted) SMTP password to the browser
-  const { smtp_pass, stripe_secret_key, stripe_webhook_secret, ...safe } = s;
+  const { smtp_pass, stripe_secret_key, stripe_webhook_secret, stripe_publishable_key, ...safe } = s;
   const emailState = {
     passwordSaved: Boolean(smtp_pass),
     configured: Boolean(mail),
@@ -64,8 +64,8 @@ async function Settings() {
           </section>
 
           <section id="payments" className="set-card">
-            <header><span className="ico"><Icon name="card" size={22} /></span><div><h2>Payments (Stripe)</h2><p>Accept card and UPI payments at checkout. Keys are stored encrypted and never shown again.</p></div></header>
-            <PaymentsForm info={{ mode: stripe.mode, secretSource: stripe.secretSource, webhookSource: stripe.webhookSource, webhookUrl: `${site}/api/stripe/webhook` }} />
+            <header><span className="ico"><Icon name="card" size={22} /></span><div><h2>Payments (Stripe)</h2><p>Customers pay on your own checkout page. Secret keys are stored encrypted and never shown again.</p></div></header>
+            <PaymentsForm info={{ mode: stripe.mode, publishable: stripe.publishable, publishableMode: stripe.publishableMode, secretSource: stripe.secretSource, webhookSource: stripe.webhookSource, webhookUrl: `${site}/api/stripe/webhook` }} />
           </section>
         </div>
       </div>

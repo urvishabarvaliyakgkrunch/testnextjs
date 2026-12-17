@@ -122,10 +122,17 @@ export function PaymentsForm({ info }) {
         <Icon name={hasSecret ? "check" : "x"} size={18} />
         {hasSecret
           ? `Stripe is connected in ${info.mode === "live" ? "LIVE" : "test"} mode${info.secretSource === "env" ? " (using an environment variable)" : ""}.`
-          : "Stripe is not connected yet. Customers cannot pay until you add your secret key."}
+          : "Stripe is not connected yet. Customers cannot pay until you add your keys."}
+        {hasSecret && !info.publishable && " Add the publishable key too, so the card form can load."}
+        {hasSecret && info.publishable && info.mode !== info.publishableMode && " Warning: the publishable and secret keys are from different modes."}
       </div>
 
       <div className="set-fields">
+        <input type="hidden" name="had_publishable" value={info.publishable ? "1" : "0"} />
+        <label className="span2">Publishable key
+          <input name="stripe_publishable_key" autoComplete="off" spellCheck={false} maxLength={300} defaultValue={info.publishable} placeholder="pk_test_..." />
+          <small>Safe to show publicly. Used in the browser to show the secure card fields. Use the same mode (test or live) as the secret key.</small>
+        </label>
         <label className="span2">Stripe secret key
           <input name="stripe_secret_key" type="password" autoComplete="off" spellCheck={false} maxLength={300}
             placeholder={hasSecret ? "•••••••••• saved (leave empty to keep)" : "sk_test_..."} />

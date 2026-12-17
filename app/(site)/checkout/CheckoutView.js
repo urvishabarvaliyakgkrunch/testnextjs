@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import Icon from "@/components/Icon";
 import { useCart } from "@/components/cart/CartProvider";
 import { money } from "@/components/cart/format";
-import { createCheckout } from "@/app/checkout-actions";
+import { createPaymentIntent, cancelPaymentAttempt } from "@/app/checkout-actions";
+import PaymentStep from "./PaymentStep";
 
-export default function CheckoutView() {
+export default function CheckoutView({ publishableKey }) {
   const { items, subtotal, count, ready } = useCart();
-  const [state, action, pending] = useActionState(createCheckout, null);
+  const [state, action, pending] = useActionState(createPaymentIntent, null);
+  const [editing, setEditing] = useState(false);
+  const [cancelling, startCancel] = useTransition();
   const v = state?.values ?? {};
+
+  // a fresh PaymentIntent means we are back on the payment step
+  useEffect(() => setEditing(false), [state?.clientSecret]);
 
   if (!ready) return <div className="skeleton" style={{ height: 240, borderRadius: 16 }} />;
   if (items.length === 0) {
@@ -24,11 +30,71 @@ export default function CheckoutView() {
     );
   }
 
-  return (
-    <form action={action} className="cart-layout checkout">
-      <input type="hidden" name="items" value={JSON.stringify(items.map((i) => ({ id: i.id, qty: i.qty })))} />
+  const paying = Boolean(state?.clientSecret) && !editing;
 
-      <div className="co-form">
+  const summary = (
+    <aside className="summary">
+      <h3>Order summary</h3>
+      <ul className="sum-items">
+        {items.map((i) => (
+          <li key={i.id}>
+            <span className="si-img">{i.image_url ? <img src={i.image_url} alt="" /> : "🛍️"}<em>{i.qty}</em></span>
+            <span className="si-name">{i.name}</span>
+            <b>{money(i.price * i.qty)}</b>
+          </li>
+        ))}
+      </ul>
+      <div className="sum-row"><span>Items ({count})</span><span>{money(subtotal)}</span></div>
+      <div className="sum-row"><span>Shipping</span><span>Free</span></div>
+      <div className="sum-row total"><span>Total</span><b>{money(subtotal)}</b></div>
+      {!paying && (
+        <>
+          <button form="details-form" className="btn lg block" disabled={pending || !publishableKey}>
+            {pending ? "Preparing payment…" : <>Continue to payment <span aria-hidden>→</span></>}
+          </button>
+          {!publishableKey && <p className="err">Online payment is not set up yet.</p>}
+          {state?.error && <p className="err">{state.error}</p>}
+        </>
+      )}
+      <Link href="/cart" className="more-link center">← Back to cart</Link>
+    </aside>
+  );
+
+  if (paying) {
+    return (
+      <div className="cart-layout checkout">
+        <div className="co-form">
+          <section className="co-card done-card">
+            <h3><span><Icon name="check" size={16} /></span> Details</h3>
+            <div className="done-grid">
+              <div><small>Contact</small><p>{v.name}<br />{v.email}<br />{v.phone}</p></div>
+              <div><small>Delivering to</small><p>{v.address1}{v.address2 ? `, ${v.address2}` : ""}<br />{v.city}, {v.state} {v.pincode}</p></div>
+            </div>
+            <button
+              type="button"
+              className="link-btn"
+              disabled={cancelling}
+              onClick={() => startCancel(async () => { await cancelPaymentAttempt(state.orderId, state.paymentIntentId); setEditing(true); })}
+            >
+              Edit details
+            </button>
+          </section>
+
+          <section className="co-card">
+            <h3><span>3</span> Payment</h3>
+            <PaymentStep publishableKey={publishableKey} clientSecret={state.clientSecret} total={state.total} />
+          </section>
+        </div>
+        {summary}
+      </div>
+    );
+  }
+
+  return (
+    <div className="cart-layout checkout">
+      <form id="details-form" action={action} className="co-form">
+        <input type="hidden" name="items" value={JSON.stringify(items.map((i) => ({ id: i.id, qty: i.qty })))} />
+
         <section className="co-card">
           <h3><span>1</span> Contact</h3>
           <div className="two">
@@ -50,30 +116,12 @@ export default function CheckoutView() {
           <label>Order notes (optional)<textarea name="notes" rows={3} maxLength={500} defaultValue={v.notes || ""} /></label>
         </section>
 
-        <section className="co-card">
+        <section className="co-card muted-card">
           <h3><span>3</span> Payment</h3>
-          <p className="pay-note"><Icon name="lock" size={18} /> You&apos;ll be redirected to Stripe&apos;s secure page to pay by card or UPI. We never see or store your card details.</p>
+          <p className="pay-note"><Icon name="lock" size={18} /> Next you&apos;ll enter your card details right here on this page, in secure Stripe fields. We never see or store your card number.</p>
         </section>
-      </div>
-
-      <aside className="summary">
-        <h3>Order summary</h3>
-        <ul className="sum-items">
-          {items.map((i) => (
-            <li key={i.id}>
-              <span className="si-img">{i.image_url ? <img src={i.image_url} alt="" /> : "🛍️"}<em>{i.qty}</em></span>
-              <span className="si-name">{i.name}</span>
-              <b>{money(i.price * i.qty)}</b>
-            </li>
-          ))}
-        </ul>
-        <div className="sum-row"><span>Items ({count})</span><span>{money(subtotal)}</span></div>
-        <div className="sum-row"><span>Shipping</span><span>Free</span></div>
-        <div className="sum-row total"><span>Total</span><b>{money(subtotal)}</b></div>
-        <button className="btn lg block" disabled={pending}>{pending ? "Redirecting to Stripe…" : <><Icon name="lock" size={18} /> Pay {money(subtotal)}</>}</button>
-        {state?.error && <p className="err">{state.error}</p>}
-        <Link href="/cart" className="more-link center">← Back to cart</Link>
-      </aside>
-    </form>
+      </form>
+      {summary}
+    </div>
   );
 }

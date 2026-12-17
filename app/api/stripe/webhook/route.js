@@ -1,5 +1,5 @@
 import { getStripe, getStripeConfig } from "@/lib/stripe";
-import { markOrderPaid, markOrderStatus } from "@/lib/orders";
+import { getOrder, markOrderPaid, markOrderStatus } from "@/lib/orders";
 
 // Stripe calls this after a payment finishes. Add the endpoint in the Stripe dashboard and
 // paste its signing secret in Admin > Settings > Payments.
@@ -15,13 +15,19 @@ export async function POST(request) {
     return new Response(`Invalid signature: ${e.message}`, { status: 400 });
   }
 
-  const session = event.data.object;
-  const orderId = Number(session?.metadata?.order_id);
+  const pi = event.data.object;
+  const orderId = Number(pi?.metadata?.order_id);
   if (Number.isInteger(orderId)) {
-    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-      if (session.payment_status === "paid") await markOrderPaid(orderId, session.payment_intent);
-    } else if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
-      await markOrderStatus(orderId, event.type.includes("failed") ? "failed" : "expired");
+    if (event.type === "payment_intent.succeeded") {
+      const order = await getOrder(orderId);
+      // only trust the payment if it matches this order and amount
+      if (order && order.stripe_payment_intent === pi.id && pi.amount === Math.round(order.total * 100)) {
+        await markOrderPaid(orderId, pi.id);
+      }
+    } else if (event.type === "payment_intent.payment_failed") {
+      await markOrderStatus(orderId, "failed");
+    } else if (event.type === "payment_intent.canceled") {
+      await markOrderStatus(orderId, "expired");
     }
   }
   return Response.json({ received: true });

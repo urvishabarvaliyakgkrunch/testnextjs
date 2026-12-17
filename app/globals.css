@@ -1060,3 +1060,30 @@ table.plain td { padding-left: 0; }
 .done-grid p { margin: 4px 0 0; line-height: 1.6; }
 .done-card .link-btn { justify-self: start; color: var(--brand); text-decoration: underline; }
 @media (max-width: 640px) { .done-grid { grid-template-columns: 1fr; } }
+
+/* ==========================================================
+   FOOTER v4 : floating panel
+   ========================================================== */
+.ft { margin-top: 56px; padding-bottom: 28px; }
+.ft-panel { background: var(--brand-deep); color: #b6c7c1; border-radius: 36px; padding: 64px 64px 0; box-shadow: var(--shadow-lg); position: relative; overflow: hidden; }
+.ft-panel::before { content: ""; position: absolute; right: -140px; top: -160px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(47, 168, 140, 0.28), transparent 70%); pointer-events: none; }
+.ft-grid { position: relative; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap: 48px; padding-bottom: 52px; }
+.ft-brand p { margin: 18px 0 22px; max-width: 340px; color: #93a8a1; line-height: 1.65; }
+.ft-logo { display: inline-block; }
+.ft-logo .logo.mark { width: 64px; height: 64px; }
+.ft-logo .logo.custom { height: 56px; max-width: 200px; background: rgba(255,255,255,0.95); padding: 6px 10px; border-radius: 12px; }
+.ft-mail { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 600; transition: background 0.3s, transform 0.3s var(--ease); }
+.ft-mail:hover { background: var(--accent); color: #fff; transform: translateY(-2px); }
+.ft-grid h4 { margin: 8px 0 18px; font-family: var(--font); font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: #fff; opacity: 0.9; }
+.ft-grid nav { display: flex; flex-direction: column; align-items: flex-start; }
+.ft-grid nav a { padding: 6px 0; color: #b6c7c1; transition: color 0.2s, transform 0.3s var(--ease); }
+.ft-grid nav a:hover { color: #fff; transform: translateX(6px); }
+.ft-note { display: flex; gap: 10px; margin: 0; color: #93a8a1; line-height: 1.6; }
+.ft-note svg { flex: none; margin-top: 3px; color: #7be3c8; }
+.ft-bottom { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 22px 0 26px; border-top: 1px solid rgba(255, 255, 255, 0.12); color: #7f958e; font-size: 14px; }
+.ft-top { display: inline-flex; align-items: center; gap: 10px; color: #b6c7c1; font-weight: 600; }
+.ft-top:hover { color: #fff; }
+.ft-top span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); transition: transform 0.3s var(--ease), background 0.25s; }
+.ft-top:hover span { transform: translateY(-4px); background: var(--accent); }
+@media (max-width: 1000px) { .ft-panel { padding: 48px 40px 0; } .ft-grid { grid-template-columns: 1fr 1fr; gap: 40px; } .ft-brand { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .ft-panel { padding: 36px 24px 0; border-radius: 28px; } .ft-grid { grid-template-columns: 1fr; gap: 32px; } .ft-bottom { flex-direction: column; align-items: flex-start; } }

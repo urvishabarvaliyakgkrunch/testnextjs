@@ -17,7 +17,7 @@ export default function ProductForm({ product }) {
         <label>Stock<input name="stock" type="number" step="1" min="0" required defaultValue={num(v.stock, product?.stock ?? 0)} /></label>
       </div>
       <label className="check"><input type="checkbox" name="active" defaultChecked={v.active ?? product?.active ?? true} /> Active (visible on website)</label>
-      <label>Image path or URL (e.g. /assets/photo.jpg for a file in public/assets)
+      <label>Image path or URL (or upload below)
         <input name="imagePath" maxLength={500} placeholder="/assets/photo.jpg" defaultValue={v.imagePath ?? product?.image_url ?? ""} />
       </label>
       {product?.image_url && <img className="thumb big" src={product.image_url} alt="" />}

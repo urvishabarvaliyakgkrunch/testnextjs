@@ -18,7 +18,7 @@ export default function PostForm({ post }) {
           <option value="published">Published</option>
         </select>
       </label>
-      <label>Image path or URL (e.g. /assets/photo.jpg for a file in public/assets)
+      <label>Image path or URL (or upload below)
         <input name="imagePath" maxLength={500} placeholder="/assets/photo.jpg" defaultValue={v.imagePath ?? post?.image_url ?? ""} />
       </label>
       {post?.image_url && <img className="thumb big" src={post.image_url} alt="" />}

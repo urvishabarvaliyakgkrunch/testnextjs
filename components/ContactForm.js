@@ -11,7 +11,7 @@ export default function ContactForm() {
       <label>Name<input name="name" required /></label>
       <label>Email<input name="email" type="email" required /></label>
       <label>Message<textarea name="message" rows={5} required /></label>
-      <button disabled={pending}>{pending ? "Sending..." : "Send"}</button>
+      <button disabled={pending}>{pending ? "Sending..." : "Send message"}</button>
       {state?.ok && <p className="ok">{state.message}</p>}
       {state && !state.ok && <p className="err">{state.error}</p>}
     </form>
